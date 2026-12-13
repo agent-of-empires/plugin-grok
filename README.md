@@ -102,7 +102,8 @@ the question's notification arrives. They don't touch the resume id, because
 AoE ignores a Claude identity hook in a Grok session.
 
 **Structured view.** Grok speaks ACP as `grok agent stdio` (the same command
-the ACP registry lists for Grok), and its handshake works. A plugin cannot
+the ACP registry lists for Grok), and a full prompt turn works over it. A
+plugin cannot
 declare that command yet: AoE starts a plugin's ACP agent by its bare binary
 name, with no arguments, and plain `grok` opens the TUI instead. Grok also
 reports its version only under `_meta.agentVersion`, with no `agentInfo`, so
