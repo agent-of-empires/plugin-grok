@@ -86,8 +86,13 @@ Grok's idle notification arrives. Grok reports the cancel with a
 **Claude and Cursor hooks.** Grok also runs the hooks in
 `~/.claude/settings.json` and `~/.cursor/hooks.json`. If AoE installed its
 Claude or Cursor hooks there, they run inside a Grok session as well and write
-the same session's status. They mostly agree with this plugin's hooks, but to
-keep Grok's status to its own hooks, add this to `~/.grok/config.toml`:
+the same session's status. AoE's Claude hooks run right after this plugin's
+for the same event, and they disagree in two cases: a failed model request
+(`StopFailure`), which they report as idle, so the session never shows the
+error; and Grok's `ask_user_question` tool, which they report as running until
+the question's notification arrives. They don't touch the resume id, because
+AoE ignores a Claude identity hook in a Grok session. To keep Grok's status to
+its own hooks, add this to `~/.grok/config.toml`:
 
 ```toml
 [compat.claude]

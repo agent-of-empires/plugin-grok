@@ -18,7 +18,9 @@ from harness import GrokCase, integration
 RECORD = "sh -c 'cat > \"$AOE_CONTRACT_LOG/$(date +%s%N)-$0-$1.json\"' {event} {status}"
 
 
-class HookStatus(GrokCase):
+class PluginHooks(GrokCase):
+    """Installs the manifest's hook groups, each recording the status it writes."""
+
     def setUp(self) -> None:
         super().setUp()
         self.log = self.home / "hook-calls"
@@ -52,6 +54,8 @@ class HookStatus(GrokCase):
             calls.append((event, status))
         return calls
 
+
+class HookStatus(PluginHooks):
     def test_a_turn_runs_then_goes_idle(self) -> None:
         self.assertEqual(
             self.statuses("say hi"),
@@ -95,6 +99,39 @@ class HookStatus(GrokCase):
         pre = [d for d in integration()["hooks"]["events"] if d["event"] == "PreToolUse"]
         # Grok's question tool. A headless run cannot show it, so only the name is checked.
         self.assertIn("ask_user_question", pre[0]["waiting_tools"])
+
+
+class ClaudeCompatHooks(PluginHooks):
+    """AoE's Claude hooks in `~/.claude/settings.json` also run inside Grok.
+
+    Grok runs Claude Code's user hooks after its own for the same event. AoE
+    1.28.0 declares Claude's `StopFailure` as idle, so it overwrites this
+    plugin's error. The README tells users to turn that compatibility off.
+    """
+
+    def setUp(self) -> None:
+        super().setUp()
+        events = integration()["hooks"]["events"]
+        index = next(i for i, d in enumerate(events) if d["event"] == "StopFailure")
+        command = RECORD.format(event="StopFailure", status=f"idle:{index}")
+        settings = self.home / ".claude" / "settings.json"
+        settings.parent.mkdir()
+        group = {"hooks": [{"type": "command", "command": command}]}
+        settings.write_text(json.dumps({"hooks": {"StopFailure": [group]}}))
+
+    def test_they_run_after_the_plugins_hooks(self) -> None:
+        self.assertEqual(
+            self.statuses("BADREQ"),
+            [("UserPromptSubmit", "running"), ("StopFailure", "error"), ("StopFailure", "idle"), ("Stop", "idle")],
+        )
+
+    def test_the_compat_switch_turns_them_off(self) -> None:
+        with (self.grok_home / "config.toml").open("a") as config:
+            config.write("\n[compat.claude]\nhooks = false\n")
+        self.assertEqual(
+            self.statuses("BADREQ"),
+            [("UserPromptSubmit", "running"), ("StopFailure", "error"), ("Stop", "idle")],
+        )
 
 
 if __name__ == "__main__":
