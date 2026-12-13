@@ -12,7 +12,7 @@ name = "Grok Build"
 version = "0.1.0"
 api_version = 36
 aoe_version = ">=1.28.0, <2.0.0"
-description = "Run xAI's Grok Build (`grok`) as an AoE agent, with hook-driven status."
+description = "Run xAI's Grok Build (`grok`) as an AoE agent, with hook-driven status and native resume."
 
 [[agent_integrations]]
 tool = "grok"
@@ -46,6 +46,21 @@ blocked_markers = [
 kind = "flag"
 flag = "--always-approve"
 
+# `-r, --resume [<ID_OR_TITLE>]`: AoE passes the captured session id.
+[agent_integrations.launch.resume]
+kind = "flag"
+flag = "--resume"
+
+# The session id comes from the hooks below: their `identity_field` makes AoE
+# publish the payload's `session_id` to a per-launch sidecar, which this
+# backend reads. Grok's session ids are UUIDv7 strings, and `/clear` starts a
+# new session with a new id. Sandboxed sessions cannot run Grok yet
+# (README.md, Sandbox).
+[agent_integrations.launch.capture]
+backend = "extension_sidecar"
+host = "pane_scoped"
+sandbox = "unsupported"
+
 # Status comes from Grok's own hooks. Grok loads every `~/.grok/hooks/*.json`
 # file (Claude Code's settings format), so AoE owns this one file and leaves
 # the user's hooks alone. No `config_dir_env_var`: GROK_HOME relocates the
@@ -58,9 +73,15 @@ flag = "--always-approve"
 settings_rel_path = ".grok/hooks/aoe.json"
 format = "json_settings"
 
+# Publishes the session id at startup, on `--resume`, and after `/clear`.
+[[agent_integrations.hooks.events]]
+event = "SessionStart"
+identity_field = "session_id"
+
 [[agent_integrations.hooks.events]]
 event = "UserPromptSubmit"
 status = "running"
+identity_field = "session_id"
 
 # `ask_user_question` blocks on the user for its whole run. Its PreToolUse is
 # followed by an `elicitation_dialog` notification, matched below as well.

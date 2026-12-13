@@ -49,12 +49,19 @@ export `XAI_API_KEY` before starting AoE. A saved login wins over the key; run
 | Model, one-shot prompt and extra instructions | Works: `--model`, `-p`, `--rules` |
 | `aoe send` | Works: waits for the input box, and refuses while a Grok dialog is open |
 | Status: running, waiting, idle, error | Works, from Grok's hooks |
+| Resume after a restart | Works: `grok --resume <session id>` |
+| Fork a session | Not yet (see Known gaps) |
 
 Status comes from hooks AoE writes to `~/.grok/hooks/aoe.json`, once you allow
 agent hooks (`aoe hooks approve`, or the dialog the TUI shows). Your own files
 in `~/.grok/hooks/` are left alone. A session is **waiting** while Grok asks for
 a tool approval or asks you a question, and in **error** when a model request
 fails.
+
+Resume follows the conversation the pane is in. Grok reports its session id
+through the same hooks, so a restart (`aoe session restart`, or the session
+coming back after a reboot) relaunches with `--resume` and the conversation
+continues. After `/clear` Grok starts a new session, and AoE follows the new id.
 
 The flags and hook events are checked against the real binary in CI
 (`tests/contract`, which runs Grok against a local mock model).
@@ -93,5 +100,8 @@ error; and Grok's `ask_user_question` tool, which they report as running until
 the question's notification arrives. They don't touch the resume id, because
 AoE ignores a Claude identity hook in a Grok session.
 
-**`GROK_HOME`.** Status needs Grok's config in `~/.grok`. AoE writes the hook
+**Fork.** Grok can fork a session (`grok --resume <id> --fork-session`), but a
+plugin cannot tell AoE how to fork yet, so AoE cannot fork a Grok session.
+
+**`GROK_HOME`.** Status and resume need Grok's config in `~/.grok`. AoE writes the hook
 file to a path it cannot move into a relocated `$GROK_HOME/hooks/`.

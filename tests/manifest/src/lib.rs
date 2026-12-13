@@ -95,6 +95,52 @@ mod tests {
         );
     }
 
+    #[test]
+    fn resume_uses_the_session_id_the_hooks_publish() {
+        use aoe_plugin_api::agent_integration::{
+            AgentCaptureBackend, AgentCaptureContext, AgentCaptureDeclaration,
+            AgentHookIdentityField, AgentResumeDeclaration,
+        };
+        let manifest = shipped();
+        let grok = grok(&manifest);
+        let launch = grok.launch.as_ref().unwrap();
+        assert_eq!(
+            launch.resume,
+            Some(AgentResumeDeclaration::Flag {
+                flag: "--resume".into()
+            })
+        );
+        assert_eq!(
+            launch.capture,
+            Some(AgentCaptureDeclaration {
+                backend: AgentCaptureBackend::ExtensionSidecar,
+                host: AgentCaptureContext::PaneScoped,
+                sandbox: AgentCaptureContext::Unsupported,
+            })
+        );
+        let identity: Vec<_> = grok
+            .hooks
+            .as_ref()
+            .unwrap()
+            .events
+            .iter()
+            .filter(|event| event.identity_field == Some(AgentHookIdentityField::SessionId))
+            .map(|event| event.event.as_str())
+            .collect();
+        assert_eq!(identity, ["SessionStart", "UserPromptSubmit"]);
+    }
+
+    #[test]
+    fn api_33_refuses_the_sidecar_capture() {
+        let mut manifest = shipped();
+        manifest.api_version = 33;
+        let errors = rejection(&manifest);
+        assert!(
+            errors.iter().any(|error| error.contains("extension_sidecar")),
+            "{errors:?}"
+        );
+    }
+
     /// Blocked markers are the newest declaration used, so they set the floor.
     #[test]
     fn api_35_refuses_the_blocked_markers() {

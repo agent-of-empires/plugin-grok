@@ -53,6 +53,10 @@ def require_grok(case: unittest.TestCase) -> str:
     return binary
 
 
+def user_texts(request: dict) -> list[str]:
+    return [_text(m) for m in request.get("messages", []) if m.get("role") == "user"]
+
+
 def _text(message: dict) -> str:
     content = message.get("content")
     if isinstance(content, list):
@@ -82,9 +86,10 @@ class _MockModel(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         length = int(self.headers.get("content-length") or 0)
         body = json.loads(self.rfile.read(length) or b"{}")
+        self.server.requests.append(body)
         messages = body.get("messages", [])
         last = messages[-1] if messages else {}
-        users = [_text(m) for m in messages if m.get("role") == "user"]
+        users = user_texts(body)
         prompt = users[-1] if users else ""
         fresh = last.get("role") == "user"
         if fresh and "BADREQ" in prompt:
@@ -131,6 +136,7 @@ class GrokCase(unittest.TestCase):
     def setUp(self) -> None:
         self.grok = require_grok(self)
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), _MockModel)
+        self.server.requests = []
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
