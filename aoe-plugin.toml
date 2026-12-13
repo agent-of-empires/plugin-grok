@@ -1,0 +1,47 @@
+# Grok Build: an Agent of Empires plugin.
+#
+# Manifest schema: aoe-plugin-api/src/manifest.rs in agent-of-empires. The host
+# parses it strictly, so every key must match a schema field. Reference:
+# https://agent-of-empires.com/docs/api/plugin-api/
+#
+# Every flag below was checked against `grok --help` and a real run of Grok
+# Build 1.0.112 (tests/contract). README.md lists what works and what does not.
+
+id = "agent-of-empires.grok"
+name = "Grok Build"
+version = "0.1.0"
+api_version = 36
+aoe_version = ">=1.28.0, <2.0.0"
+description = "Run xAI's Grok Build (`grok`) as an AoE agent."
+
+[[agent_integrations]]
+tool = "grok"
+display_name = "Grok Build"
+# Discovery looks for this executable only. The installer also links `agent`
+# and `gork` to the same binary; `agent` is Cursor's binary name, so it is
+# never used here.
+command = "grok"
+
+[agent_integrations.launch]
+# `-p, --single [<PROMPT>]`: one turn, prints the response and exits.
+oneshot_flag = "-p"
+# `-m, --model <MODEL>`.
+model_flag = "--model"
+# `--rules <RULES>`: extra rules appended to the system prompt.
+instruction_flag = "--rules {}"
+install_hint = "curl -fsSL https://x.ai/cli/install.sh | bash"
+# The input box, drawn on every screen that takes a prompt: the startup screen,
+# an idle session and a running one (which queues the message).
+ready_markers = ["│ ❯"]
+# Modals Grok draws in place of the input box. The folder-trust dialog answers
+# to a bare `y` or `n`, so a prompt typed into it that starts with `n` quits.
+blocked_markers = [
+    "Do you trust the contents of this directory?",
+    "No, reject (type to add feedback)",
+    "Type your answer here",
+]
+
+# `--always-approve`: auto-approve all tool executions.
+[agent_integrations.launch.yolo]
+kind = "flag"
+flag = "--always-approve"

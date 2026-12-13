@@ -1,0 +1,10 @@
+[package]
+name = "plugin-grok-manifest-test"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dev-dependencies]
+# v1.28.0, the release this manifest is tested against (API 38).
+aoe-plugin-api = { git = "https://github.com/agent-of-empires/agent-of-empires.git", tag = "v1.28.0" }
+toml = "1.1"

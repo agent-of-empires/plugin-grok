@@ -1,0 +1,13 @@
+# Agent of Empires build output; the host excludes it from the plugin tree hash.
+.aoe-build/
+
+# Test build output
+tests/manifest/target/
+__pycache__/
+
+# OS / editor noise
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.log
