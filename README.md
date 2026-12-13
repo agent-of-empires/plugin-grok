@@ -51,6 +51,7 @@ export `XAI_API_KEY` before starting AoE. A saved login wins over the key; run
 | Status: running, waiting, idle, error | Works, from Grok's hooks |
 | Resume after a restart | Works: `grok --resume <session id>` |
 | Fork a session | Not yet (see Known gaps) |
+| Structured view (ACP) | Not yet (see Known gaps) |
 
 Status comes from hooks AoE writes to `~/.grok/hooks/aoe.json`, once you allow
 agent hooks (`aoe hooks approve`, or the dialog the TUI shows). Your own files
@@ -99,6 +100,14 @@ for the same event, and they disagree in two cases: a failed model request
 error; and Grok's `ask_user_question` tool, which they report as running until
 the question's notification arrives. They don't touch the resume id, because
 AoE ignores a Claude identity hook in a Grok session.
+
+**Structured view.** Grok speaks ACP as `grok agent stdio` (the same command
+the ACP registry lists for Grok), and its handshake works. A plugin cannot
+declare that command yet: AoE starts a plugin's ACP agent by its bare binary
+name, with no arguments, and plain `grok` opens the TUI instead. Grok also
+reports its version only under `_meta.agentVersion`, with no `agentInfo`, so
+an adapter version check has nothing to read. Use the terminal view until AoE
+can launch an ACP agent with arguments.
 
 **Fork.** Grok can fork a session (`grok --resume <id> --fork-session`), but a
 plugin cannot tell AoE how to fork yet, so AoE cannot fork a Grok session.
