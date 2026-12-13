@@ -12,7 +12,7 @@ name = "Grok Build"
 version = "0.1.0"
 api_version = 36
 aoe_version = ">=1.28.0, <2.0.0"
-description = "Run xAI's Grok Build (`grok`) as an AoE agent."
+description = "Run xAI's Grok Build (`grok`) as an AoE agent, with hook-driven status."
 
 [[agent_integrations]]
 tool = "grok"
@@ -45,3 +45,55 @@ blocked_markers = [
 [agent_integrations.launch.yolo]
 kind = "flag"
 flag = "--always-approve"
+
+# Status comes from Grok's own hooks. Grok loads every `~/.grok/hooks/*.json`
+# file (Claude Code's settings format), so AoE owns this one file and leaves
+# the user's hooks alone. No `config_dir_env_var`: GROK_HOME relocates the
+# directory that holds `hooks/`, and AoE would write the file into GROK_HOME
+# itself, where Grok does not read it.
+#
+# Grok holds every hook back until the folder is trusted, so status starts once
+# the trust dialog is answered.
+[agent_integrations.hooks]
+settings_rel_path = ".grok/hooks/aoe.json"
+format = "json_settings"
+
+[[agent_integrations.hooks.events]]
+event = "UserPromptSubmit"
+status = "running"
+
+# `ask_user_question` blocks on the user for its whole run. Its PreToolUse is
+# followed by an `elicitation_dialog` notification, matched below as well.
+[[agent_integrations.hooks.events]]
+event = "PreToolUse"
+status = "running"
+waiting_tools = ["ask_user_question"]
+
+# Fires once an approved tool has run, so it ends the waiting state.
+[[agent_integrations.hooks.events]]
+event = "PostToolUse"
+status = "running"
+
+# `permission_prompt`: a tool needs approval. `elicitation_dialog`: a question.
+[[agent_integrations.hooks.events]]
+event = "Notification"
+matcher = "permission_prompt|elicitation_dialog"
+status = "waiting"
+
+[[agent_integrations.hooks.events]]
+event = "Stop"
+status = "idle"
+
+# The model request failed (for example HTTP 400). Grok retries 5xx errors
+# for several minutes before it gives up.
+[[agent_integrations.hooks.events]]
+event = "StopFailure"
+status = "error"
+
+# Sent after about 60 s at the prompt. A turn cancelled with Ctrl+C fires
+# `StopCancelled`, which AoE cannot subscribe to, so this is what moves a
+# cancelled session back to idle.
+[[agent_integrations.hooks.events]]
+event = "Notification"
+matcher = "idle_prompt"
+status = "idle"

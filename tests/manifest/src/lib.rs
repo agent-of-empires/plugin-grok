@@ -68,6 +68,33 @@ mod tests {
             .any(|marker| marker == "Do you trust the contents of this directory?"));
     }
 
+    #[test]
+    fn hooks_own_one_file_in_the_grok_hooks_directory() {
+        let manifest = shipped();
+        let hooks = grok(&manifest).hooks.as_ref().expect("hooks declaration");
+        assert_eq!(hooks.settings_rel_path, ".grok/hooks/aoe.json");
+        // GROK_HOME holds `hooks/`; AoE would write the file into GROK_HOME itself.
+        assert_eq!(hooks.config_dir_env_var, None);
+        let statuses: Vec<_> = hooks
+            .events
+            .iter()
+            .filter_map(|event| Some((event.event.as_str(), event.matcher.as_deref(), event.status?)))
+            .collect();
+        use aoe_plugin_api::agent_integration::AgentHookStatus::*;
+        assert_eq!(
+            statuses,
+            [
+                ("UserPromptSubmit", None, Running),
+                ("PreToolUse", None, Running),
+                ("PostToolUse", None, Running),
+                ("Notification", Some("permission_prompt|elicitation_dialog"), Waiting),
+                ("Stop", None, Idle),
+                ("StopFailure", None, Error),
+                ("Notification", Some("idle_prompt"), Idle),
+            ]
+        );
+    }
+
     /// Blocked markers are the newest declaration used, so they set the floor.
     #[test]
     fn api_35_refuses_the_blocked_markers() {

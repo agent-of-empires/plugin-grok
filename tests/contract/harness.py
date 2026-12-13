@@ -147,8 +147,7 @@ class GrokCase(unittest.TestCase):
             "context_window = 128000\n\n"
             "[models]\ndefault = \"mock\"\n"
         )
-        # Not under /tmp: Grok loads no project files there, and a repo keeps the
-        # launch folder its own workspace.
+        # A repo, so the launch folder is its own workspace root.
         self.project = self.home / "project"
         self.project.mkdir()
         subprocess.run(["git", "init", "-q", str(self.project)], check=True)

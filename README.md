@@ -48,9 +48,16 @@ export `XAI_API_KEY` before starting AoE. A saved login wins over the key; run
 | YOLO mode (`-y`) | Works: adds `--always-approve` |
 | Model, one-shot prompt and extra instructions | Works: `--model`, `-p`, `--rules` |
 | `aoe send` | Works: waits for the input box, and refuses while a Grok dialog is open |
+| Status: running, waiting, idle, error | Works, from Grok's hooks |
 
-The flags are checked against the real binary in CI (`tests/contract`, which
-runs Grok against a local mock model).
+Status comes from hooks AoE writes to `~/.grok/hooks/aoe.json`, once you allow
+agent hooks (`aoe hooks approve`, or the dialog the TUI shows). Your own files
+in `~/.grok/hooks/` are left alone. A session is **waiting** while Grok asks for
+a tool approval or asks you a question, and in **error** when a model request
+fails.
+
+The flags and hook events are checked against the real binary in CI
+(`tests/contract`, which runs Grok against a local mock model).
 
 ## Known gaps
 
@@ -65,5 +72,33 @@ reinstall it after Grok, or put Cursor's `agent` first on `PATH`. The fix
 belongs in AoE core.
 
 **Folder trust.** Grok asks "Do you trust the contents of this directory?" the
-first time it opens a folder. AoE will not type a prompt into that dialog;
-answer it in the session's terminal.
+first time it opens a folder, and runs no hooks until you answer yes, so the
+status is not reported until then. AoE will not type a prompt into the dialog:
+answer it in the session's terminal. While any hook file exists,
+Grok asks in every folder except your home directory. AoE cannot pre-trust a
+folder for Grok, because Grok keeps that list in TOML
+(`~/.grok/trusted_folders.toml`) and AoE's trust writer handles JSON only.
+
+**Ctrl+C.** A turn you cancel stays **running** for about a minute, until
+Grok's idle notification arrives. Grok reports the cancel with a
+`StopCancelled` hook, which AoE does not accept from a plugin yet.
+
+**Claude and Cursor hooks.** Grok also runs the hooks in
+`~/.claude/settings.json` and `~/.cursor/hooks.json`. If AoE installed its
+Claude or Cursor hooks there, they run inside a Grok session as well and write
+the same session's status. They mostly agree with this plugin's hooks, but to
+keep Grok's status to its own hooks, add this to `~/.grok/config.toml`:
+
+```toml
+[compat.claude]
+hooks = false
+
+[compat.cursor]
+hooks = false
+```
+
+`GROK_CLAUDE_HOOKS_ENABLED=0` and `GROK_CURSOR_HOOKS_ENABLED=0` do the same
+for one process.
+
+**`GROK_HOME`.** Status needs Grok's config in `~/.grok`. AoE writes the hook
+file to a path it cannot move into a relocated `$GROK_HOME/hooks/`.
