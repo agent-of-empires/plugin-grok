@@ -48,3 +48,21 @@ jobs:
       - run: grok --version
       - name: Run the contract tests against a mock model
         run: python3 -m unittest discover -s tests/contract -v
+
+  sandbox-install:
+    name: Sandbox install script
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install with another `agent` already on PATH
+        run: |
+          set -euo pipefail
+          # Stands in for Cursor's CLI, which the AoE sandbox image installs.
+          printf '#!/bin/sh\necho not-grok\n' | sudo tee /usr/local/bin/agent >/dev/null
+          sudo chmod +x /usr/local/bin/agent
+          sudo sh sandbox/install-grok.sh "$GROK_VERSION"
+          test "$(agent)" = not-grok
+          test ! -e /usr/local/bin/gork
+          grok --version

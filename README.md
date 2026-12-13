@@ -52,6 +52,7 @@ export `XAI_API_KEY` before starting AoE. A saved login wins over the key; run
 | Resume after a restart | Works: `grok --resume <session id>` |
 | Fork a session | Not yet (see Known gaps) |
 | Structured view (ACP) | Not yet (see Known gaps) |
+| Sandbox | Needs a custom image and a login you pass in (see Sandbox); not yet tested in a container |
 
 Status comes from hooks AoE writes to `~/.grok/hooks/aoe.json`, once you allow
 agent hooks (`aoe hooks approve`, or the dialog the TUI shows). Your own files
@@ -66,6 +67,51 @@ continues. After `/clear` Grok starts a new session, and AoE follows the new id.
 
 The flags and hook events are checked against the real binary in CI
 (`tests/contract`, which runs Grok against a local mock model).
+
+## Sandbox
+
+The AoE sandbox image does not include Grok, and a plugin cannot add it or
+mount Grok's login, so a sandboxed Grok session needs two things from you.
+
+**1. An image with Grok.** Build [`sandbox/Dockerfile`](sandbox/Dockerfile),
+which adds Grok to the AoE sandbox image, and point AoE at it:
+
+```bash
+docker build -t aoe-sandbox-grok --build-arg AOE_VERSION=1.28.0 sandbox/
+```
+
+```toml
+# AoE config.toml
+[sandbox]
+default_image = "aoe-sandbox-grok"
+```
+
+Or pass `--sandbox-image aoe-sandbox-grok` to `aoe add`. Set `AOE_VERSION` to
+your `aoe --version`. The image installs Grok to `/opt/grok` and links only
+`grok` onto `PATH`, so Cursor's `agent` keeps working, and it turns off
+Grok's self-update; rebuild to update Grok.
+
+**2. A login.** Pick one:
+
+- **Your host login, read-only.** Mount only the login file:
+
+  ```toml
+  [sandbox]
+  extra_volumes = ["/home/you/.grok/auth.json:/root/.grok/auth.json:ro"]
+  ```
+
+  Use the absolute path. The container can read the token but not refresh
+  it, and if the host replaces the file when it refreshes, the container keeps
+  the old copy until the session restarts. Restart the session if a sandboxed
+  Grok reports that it is signed out.
+- **An API key.** `XAI_API_KEY` in your shell, passed through with
+  `[sandbox] environment = ["XAI_API_KEY"]`.
+- **A separate login.** Run `grok login --device-auth` in the session's
+  container terminal. It lasts as long as that container.
+
+AoE stages its hook file into the container, so status should work as on the
+host once you answer Grok's folder-trust dialog in each new container. Resume is
+host only for now: a sandboxed session starts a new conversation on restart.
 
 ## Known gaps
 
