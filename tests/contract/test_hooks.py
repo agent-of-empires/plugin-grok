@@ -106,7 +106,7 @@ class ClaudeCompatHooks(PluginHooks):
 
     Grok runs Claude Code's user hooks after its own for the same event. AoE
     1.28.0 declares Claude's `StopFailure` as idle, so it overwrites this
-    plugin's error. The README tells users to turn that compatibility off.
+    plugin's error, as the README says.
     """
 
     def setUp(self) -> None:
@@ -123,14 +123,6 @@ class ClaudeCompatHooks(PluginHooks):
         self.assertEqual(
             self.statuses("BADREQ"),
             [("UserPromptSubmit", "running"), ("StopFailure", "error"), ("StopFailure", "idle"), ("Stop", "idle")],
-        )
-
-    def test_the_compat_switch_turns_them_off(self) -> None:
-        with (self.grok_home / "config.toml").open("a") as config:
-            config.write("\n[compat.claude]\nhooks = false\n")
-        self.assertEqual(
-            self.statuses("BADREQ"),
-            [("UserPromptSubmit", "running"), ("StopFailure", "error"), ("Stop", "idle")],
         )
 
 

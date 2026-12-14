@@ -91,19 +91,7 @@ for the same event, and they disagree in two cases: a failed model request
 (`StopFailure`), which they report as idle, so the session never shows the
 error; and Grok's `ask_user_question` tool, which they report as running until
 the question's notification arrives. They don't touch the resume id, because
-AoE ignores a Claude identity hook in a Grok session. To keep Grok's status to
-its own hooks, add this to `~/.grok/config.toml`:
-
-```toml
-[compat.claude]
-hooks = false
-
-[compat.cursor]
-hooks = false
-```
-
-`GROK_CLAUDE_HOOKS_ENABLED=0` and `GROK_CURSOR_HOOKS_ENABLED=0` do the same
-for one process.
+AoE ignores a Claude identity hook in a Grok session.
 
 **`GROK_HOME`.** Status needs Grok's config in `~/.grok`. AoE writes the hook
 file to a path it cannot move into a relocated `$GROK_HOME/hooks/`.
