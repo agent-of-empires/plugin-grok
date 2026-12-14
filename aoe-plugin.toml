@@ -1,0 +1,120 @@
+# Grok Build: an Agent of Empires plugin.
+#
+# Manifest schema: aoe-plugin-api/src/manifest.rs in agent-of-empires. The host
+# parses it strictly, so every key must match a schema field. Reference:
+# https://agent-of-empires.com/docs/api/plugin-api/
+#
+# Every flag below was checked against `grok --help` and a real run of Grok
+# Build 1.0.112 (tests/contract). README.md lists what works and what does not.
+
+id = "agent-of-empires.grok"
+name = "Grok Build"
+version = "0.1.0"
+api_version = 36
+aoe_version = ">=1.28.0, <2.0.0"
+description = "Run xAI's Grok Build (`grok`) as an AoE agent, with hook-driven status and native resume."
+
+[[agent_integrations]]
+tool = "grok"
+display_name = "Grok Build"
+# Discovery looks for this executable only. The installer also links `agent`
+# and `gork` to the same binary; `agent` is Cursor's binary name, so it is
+# never used here.
+command = "grok"
+
+[agent_integrations.launch]
+# `-p, --single [<PROMPT>]`: one turn, prints the response and exits.
+oneshot_flag = "-p"
+# `-m, --model <MODEL>`.
+model_flag = "--model"
+# `--rules <RULES>`: extra rules appended to the system prompt.
+instruction_flag = "--rules {}"
+install_hint = "curl -fsSL https://x.ai/cli/install.sh | bash"
+# The input box, drawn on every screen that takes a prompt: the startup screen,
+# an idle session and a running one (which queues the message).
+ready_markers = ["│ ❯"]
+# Modals Grok draws in place of the input box. The folder-trust dialog answers
+# to a bare `y` or `n`, so a prompt typed into it that starts with `n` quits.
+blocked_markers = [
+    "Do you trust the contents of this directory?",
+    "No, reject (type to add feedback)",
+    "Type your answer here",
+]
+
+# `--always-approve`: auto-approve all tool executions.
+[agent_integrations.launch.yolo]
+kind = "flag"
+flag = "--always-approve"
+
+# `-r, --resume [<ID_OR_TITLE>]`: AoE passes the captured session id.
+[agent_integrations.launch.resume]
+kind = "flag"
+flag = "--resume"
+
+# The session id comes from the hooks below: their `identity_field` makes AoE
+# publish the payload's `session_id` to a per-launch sidecar, which this
+# backend reads. Grok's session ids are UUIDv7 strings, and `/clear` starts a
+# new session with a new id. Sandboxed sessions cannot run Grok yet
+# (README.md, Sandbox).
+[agent_integrations.launch.capture]
+backend = "extension_sidecar"
+host = "pane_scoped"
+sandbox = "unsupported"
+
+# Status comes from Grok's own hooks. Grok loads every `~/.grok/hooks/*.json`
+# file (Claude Code's settings format), so AoE owns this one file and leaves
+# the user's hooks alone. No `config_dir_env_var`: GROK_HOME relocates the
+# directory that holds `hooks/`, and AoE would write the file into GROK_HOME
+# itself, where Grok does not read it.
+#
+# Grok holds every hook back until the folder is trusted, so status starts once
+# the trust dialog is answered.
+[agent_integrations.hooks]
+settings_rel_path = ".grok/hooks/aoe.json"
+format = "json_settings"
+
+# Publishes the session id at startup, on `--resume`, and after `/clear`.
+[[agent_integrations.hooks.events]]
+event = "SessionStart"
+identity_field = "session_id"
+
+[[agent_integrations.hooks.events]]
+event = "UserPromptSubmit"
+status = "running"
+identity_field = "session_id"
+
+# `ask_user_question` blocks on the user for its whole run. Its PreToolUse is
+# followed by an `elicitation_dialog` notification, matched below as well.
+[[agent_integrations.hooks.events]]
+event = "PreToolUse"
+status = "running"
+waiting_tools = ["ask_user_question"]
+
+# Fires once an approved tool has run, so it ends the waiting state.
+[[agent_integrations.hooks.events]]
+event = "PostToolUse"
+status = "running"
+
+# `permission_prompt`: a tool needs approval. `elicitation_dialog`: a question.
+[[agent_integrations.hooks.events]]
+event = "Notification"
+matcher = "permission_prompt|elicitation_dialog"
+status = "waiting"
+
+[[agent_integrations.hooks.events]]
+event = "Stop"
+status = "idle"
+
+# The model request failed (for example HTTP 400). Grok retries 5xx errors
+# for several minutes before it gives up.
+[[agent_integrations.hooks.events]]
+event = "StopFailure"
+status = "error"
+
+# Sent after about 60 s at the prompt. A turn cancelled with Ctrl+C fires
+# `StopCancelled`, which AoE cannot subscribe to, so this is what moves a
+# cancelled session back to idle.
+[[agent_integrations.hooks.events]]
+event = "Notification"
+matcher = "idle_prompt"
+status = "idle"
