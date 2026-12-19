@@ -13,18 +13,19 @@ Tested with Grok Build 1.0.112 and AoE 1.28.0.
    curl -fsSL https://x.ai/cli/install.sh | bash
    ```
 
-2. Install the plugin. It is not in the featured catalog yet, so install it
-   from a checkout:
+2. Install the plugin from AoE's
+   [featured plugins](https://agent-of-empires.com/docs/plugins/#featured-plugins):
 
    ```bash
-   git clone https://github.com/agent-of-empires/plugin-grok
-   aoe plugin install --dev plugin-grok
+   aoe plugin install gh:agent-of-empires/plugin-grok
    ```
 
 3. Check that AoE sees it: `aoe agents` lists `grok` as installed, from the
    `agent-of-empires.grok` plugin.
 
-The plugin needs AoE 1.28.0 or newer (plugin API 36).
+The featured install needs AoE 1.29.0 or newer. The plugin itself needs AoE
+1.28.0 (plugin API 36), so on 1.28.0, or to work on the plugin, install a
+checkout with `aoe plugin install --dev <path>`.
 
 ## Log in
 
