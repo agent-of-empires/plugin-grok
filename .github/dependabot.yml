@@ -16,8 +16,6 @@ updates:
       include: "scope"
     cooldown:
       default-days: 7
-      semver-minor-days: 14
-      semver-major-days: 28
     groups:
       docker-minor-patch:
         patterns: ["*"]
