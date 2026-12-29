@@ -18,7 +18,7 @@ jobs:
     name: Validate manifest
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Parse aoe-plugin.toml
@@ -36,7 +36,7 @@ jobs:
     name: Grok contract tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Install Grok Build
@@ -53,7 +53,7 @@ jobs:
     name: Sandbox install script
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Install with another `agent` already on PATH
