@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/agent-of-empires/plugin-grok/compare/v0.1.0...v0.1.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **hooks:** allow Git merge and autosquash messages ([#16](https://github.com/agent-of-empires/plugin-grok/issues/16)) ([750449c](https://github.com/agent-of-empires/plugin-grok/commit/750449cc637b4759a8f457743980c8dfb784e2db))
+
 ## 0.1.0 (2026-12-14)
 
 

@@ -9,7 +9,7 @@
 
 id = "agent-of-empires.grok"
 name = "Grok Build"
-version = "0.1.0"
+version = "0.1.1"
 api_version = 36
 aoe_version = ">=1.28.0, <2.0.0"
 description = "Run xAI's Grok Build (`grok`) as an AoE agent, with hook-driven status and native resume."
